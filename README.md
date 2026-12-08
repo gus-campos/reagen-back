@@ -7,14 +7,6 @@ API ASP.NET Core (.NET 8) com PostgreSQL.
 - [Docker](https://docs.docker.com/get-docker/) com Docker Compose
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0): só para rodar a API fora do Docker ou criar migrations
 
-No Linux, para usar o Docker sem `sudo` (uma vez por máquina):
-
-```bash
-sudo usermod -aG docker $USER
-```
-
-Depois saia e entre de novo na sessão (ou rode `newgrp docker` no terminal atual). Confira com `docker info`.
-
 ## Configuração
 
 ```bash
@@ -33,6 +25,8 @@ Na raiz do repositório (onde está o `docker-compose.yml`):
 docker compose up --build
 ```
 
+No Linux, caso receba um erro de permissão ao executar comandos Docker, adicione sudo antes dos comandos.
+
 A API fica em http://localhost:5078/swagger. As migrations são aplicadas automaticamente quando a API inicia.
 
 Para parar: `docker compose down` (adicione `-v` para apagar os dados do banco).
@@ -45,6 +39,7 @@ No Swagger:
 
 1. Execute `POST /dev-auth` com um `providerUserId` e copie o `token` da resposta.
 2. Clique em **Authorize** e cole o token.
+3. A autenticação está feita, e consultas e operações serão realizadas vinculadas ao "usuário" com o providerUserId informado.
 
 ## Rodar a API localmente
 
@@ -56,7 +51,7 @@ docker compose up -d db
 
 Se a API em container estiver rodando, pare-a antes (`docker compose stop api`), pois ela usa a mesma porta 5078.
 
-Crie `ReagenBack.Core/appsettings.Development.json` (fora do git; não use o `appsettings.json`, que é versionado) com os mesmos dados do `.env`:
+Crie `ReagenBack.Core/appsettings.Development.json` com os mesmos dados do `.env` (não use o `appsettings.json`, que é versionado):
 
 ```json
 {
@@ -77,11 +72,11 @@ dotnet run --project ReagenBack.Core
 
 ## Migrations
 
-Com o Postgres rodando e o `appsettings.Development.json` configurado:
+Com o Postgres rodando e o `appsettings.Development.json` configurado use:
 
 ```bash
 dotnet tool restore
-dotnet ef migrations add NomeDaMigration --project ReagenBack.Core
+dotnet ef migrations add <nomeDaMigration> --project ReagenBack.Core
 dotnet ef database update --project ReagenBack.Core
 ```
 

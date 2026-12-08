@@ -17,7 +17,7 @@ public class UserIdProviderMiddleware(
             var user = await userRepository.GetByProviderIdAsync(authProviderId);
 
             if (user == null)
-                throw new Exception("Nenhum usuário com esse id. Deveria ser criado.");
+                throw new Exception("Não existe nenhum usuário com a id informada.");
 
             structuredHttpContext.UserId = user.Id;
         }

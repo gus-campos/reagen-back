@@ -24,6 +24,8 @@ public class DevAuthController(
     [HttpPost]
     public async Task<IActionResult> GenerateToken(string providerUserId)
     {
+        // Este endpoint permite simular a identidade de qualquer usuário.
+        // Sua exposição em produção possibilitaria a personificação de usuários
         if (!environment.IsDevelopment())
             return NotFound();
 
