@@ -23,53 +23,8 @@ public class AppDbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Necessário materializar antes de iterar
-        var modelEntityTypes = modelBuilder.Model.GetEntityTypes().ToList();
-        foreach (var entityType in modelEntityTypes)
-        {   
-            // Se implementa interface
-            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
-                continue;
-
-            var ownedEntityType = entityType;
-
-            // Construir filter de UserId
-
-            var parameter = Expression.Parameter(ownedEntityType.ClrType, "entity");
-            var userId = Expression.Property(parameter, nameof(IOwnedEntity.UserId));
-            var currentUserId = Expression.Call(
-                Expression.Constant(this),
-                typeof(AppDbContext).GetMethod(nameof(GetCurrentUserId), BindingFlags.NonPublic | BindingFlags.Instance)!
-            );
-            var convert = Expression.Convert(userId, typeof(int?));
-            var filter = Expression.Lambda(Expression.Equal(convert, currentUserId), parameter);
-
-            // Atribuir filtro
-            modelBuilder.Entity(ownedEntityType.ClrType)
-                .HasQueryFilter(filter);
-        }
-
-        /////////////////////////////////////////////
         base.OnModelCreating(modelBuilder);
-        ////////////////////////////////////////////
         
-        modelEntityTypes = [..modelBuilder.Model.GetEntityTypes()];
-        foreach (var entityType in modelEntityTypes)
-        {   
-            // Se implementa interface
-            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
-                continue;
-
-            var ownedEntityType = entityType;
-
-            // Expecificar que UserId é um FK em todas entidades de IOwnedEntity
-            modelBuilder.Entity(ownedEntityType.ClrType)
-                .HasOne(typeof(User))
-                .WithMany()
-                .HasForeignKey(nameof(IOwnedEntity.UserId))
-                .OnDelete(DeleteBehavior.Cascade);
-        }
-
         // TABLES
 
         modelBuilder.Entity<User>().ToTable("Users");
@@ -140,12 +95,6 @@ public class AppDbContext(
             .Navigation(r => r.ControlAgency)
             .AutoInclude();
 
-        // Size
-
-        modelBuilder.Entity<Size>()
-            .Navigation(s => s.Reagent)
-            .AutoInclude();
-
         // Package
 
         modelBuilder.Entity<Package>()
@@ -179,27 +128,22 @@ public class AppDbContext(
         modelBuilder.Entity<Size>()
             .Navigation(s => s.Reagent)
             .AutoInclude();
+
+        // Define que entidades proprietárias tem PK composta com userId
+        ApplyOwnedEntityKeys(modelBuilder);
+
+        // Aplica que todos as entidades com referências a entidades proprietárias
+        // tem FK composta com userId
+        ApplyOwnedEntityRelationships(modelBuilder);
+
+        // Contrói e aplica expressão dinâmica para sempre filtrar entidades pelo 
+        // usuário atual
+        ApplyOwnedEntityQueryFilters(modelBuilder);
     }
 
     public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
-        var currentUserId = GetCurrentUserId();
-
-        var entries = ChangeTracker.Entries<IOwnedEntity>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified);
-            
-        foreach (var entry in entries)
-        {
-            // O dono da própria entidade é definido pelo OwnedEntityInterceptor
-            foreach (var reference in entry.References)
-            {
-                if (reference.TargetEntry?.Entity is IOwnedEntity referenced)
-                {
-                    if (referenced.UserId != currentUserId)
-                        throw new Exception("Não pode referenciar entidades de outros usuários.");
-                }
-            }
-        }
+        AssertEntityIsOwnedByCurrentUser();
 
         return await base.SaveChangesAsync(ct);
     }
@@ -208,5 +152,152 @@ public class AppDbContext(
     private int? GetCurrentUserId()
     {
         return structuredHttpContext.UserId;
+    }
+
+    private void AssertEntityIsOwnedByCurrentUser()
+    {
+        // Garante que entidades proprietárias só estão sendo alteradas
+        // pelo seu dono
+
+        var currentUserId = GetCurrentUserId();
+
+        var entries = ChangeTracker.Entries<IOwnedEntity>()
+            .Where(e => e.State is EntityState.Added 
+                or EntityState.Modified
+                or EntityState.Deleted
+            );
+            
+        foreach (var entry in entries)
+        {
+            if (entry.Entity.UserId != currentUserId)
+                throw new UnauthorizedAccessException("Não é permitido modificar entidades de outros usuários.");
+        }
+    }
+
+    private void ApplyOwnedEntityQueryFilters(ModelBuilder modelBuilder)
+    {
+        // Materializa a coleção antes da iteração para evitar modificações
+        // na estrutura do modelo durante a configuração dos filtros.
+        var entityTypes = modelBuilder.Model.GetEntityTypes().ToList();
+
+        foreach (var entityType in entityTypes)
+        {
+            // Ignora entidades que não implementam a interface IOwnedEntity.
+            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
+                continue;
+
+            // Obtém o tipo CLR da entidade para construir uma expressão genérica.
+            var entityClrType = entityType.ClrType;
+
+            // Cria o parâmetro que representa uma instância da entidade
+            // dentro da expressão: entity => ...
+            var parameter = Expression.Parameter(entityClrType, "entity");
+
+            // Acessa a propriedade UserId da entidade:
+            // entity => entity.UserId
+            var userId = Expression.Property(
+                parameter,
+                nameof(IOwnedEntity.UserId)
+            );
+
+            // Cria uma chamada dinâmica ao método GetCurrentUserId() do DbContext.
+            // O valor será obtido durante a execução da consulta, considerando
+            // o usuário associado ao contexto atual.
+            var currentUserId = Expression.Call(
+                Expression.Constant(this),
+                typeof(AppDbContext).GetMethod(
+                    nameof(GetCurrentUserId),
+                    BindingFlags.NonPublic | BindingFlags.Instance
+                )!
+            );
+
+            // Converte o UserId da entidade para int? para permitir
+            // a comparação com o retorno de GetCurrentUserId().
+            var convertedUserId = Expression.Convert(userId, typeof(int?));
+
+            // Constrói a condição de igualdade:
+            // entity.UserId == GetCurrentUserId()
+            var filterCondition = Expression.Equal(
+                convertedUserId,
+                currentUserId
+            );
+
+            // Transforma a condição em uma expressão lambda:
+            // entity => entity.UserId == GetCurrentUserId()
+            var filter = Expression.Lambda(
+                filterCondition,
+                parameter
+            );
+
+            // Registra o filtro global no Entity Framework Core.
+            // Consultas sobre essa entidade passarão a considerar
+            // automaticamente apenas os registros do usuário atual.
+            modelBuilder.Entity(entityClrType).HasQueryFilter(filter);
+        }
+    }
+
+    private void ApplyOwnedEntityRelationships(ModelBuilder modelBuilder)
+    {
+        var foreignKeys = modelBuilder.Model
+            .GetEntityTypes()
+            .SelectMany(entity => entity.GetForeignKeys())
+            .ToList();
+
+        foreach (var foreignKey in foreignKeys)
+        {
+            var dependentType = foreignKey.DeclaringEntityType;
+            var principalType = foreignKey.PrincipalEntityType;
+
+            // Ambos os lados precisam implementar IOwnedEntity.
+            if (!typeof(IOwnedEntity).IsAssignableFrom(dependentType.ClrType) ||
+                !typeof(IOwnedEntity).IsAssignableFrom(principalType.ClrType))
+                continue;
+
+            // Preserva as propriedades FK existentes e adiciona UserId.
+            var foreignKeyProperties = foreignKey.Properties
+                .Select(property => property.Name)
+                .Prepend(nameof(IOwnedEntity.UserId))
+                .Distinct()
+                .ToArray();
+
+            // Preserva as propriedades da chave principal e adiciona UserId.
+            var principalKeyProperties = foreignKey.PrincipalKey.Properties
+                .Select(p => p.Name)
+                .Prepend(nameof(IOwnedEntity.UserId))
+                .Distinct()
+                .Select(principalType.FindProperty)
+                .ToArray();
+
+            var principalKey = principalType.FindKey(principalKeyProperties!);
+
+            if (principalKey is null)
+                throw new InvalidOperationException("Chave principal não encontrada.");
+
+            // Configura a relação existente com as novas chaves compostas.
+            foreignKey.SetProperties(
+                foreignKeyProperties
+                    .Select(dependentType.FindProperty)
+                    .ToArray()!,
+                principalKey
+            );
+        }
+    }
+
+
+    private void ApplyOwnedEntityKeys(ModelBuilder modelBuilder)
+    {
+        var entityTypes = modelBuilder.Model.GetEntityTypes().ToList();
+
+        foreach (var entityType in entityTypes)
+        {
+            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
+                continue;
+
+            modelBuilder.Entity(entityType.ClrType)
+                .HasKey(
+                    nameof(IOwnedEntity.UserId),
+                    "Id"
+                );
+        }
     }
 }
