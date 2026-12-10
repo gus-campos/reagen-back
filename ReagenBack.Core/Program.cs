@@ -10,8 +10,8 @@ using ReagenBack.Core.Repositories;
 using ReagenBack.Core.Services;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using ReagenBack.Core.Configurations;
 using ReagenBack.Core.Utils;
+using ReagenBack.Core.Settings;
 
 // Define a cor das mensagens exibidas no console.
 Console.ForegroundColor = ConsoleColor.Magenta;
@@ -106,16 +106,16 @@ builder.Services.AddHttpContextAccessor();
 // Obtém a connection string "Default" a partir das configurações da aplicação.
 // Em ambiente Docker, o endereço do banco deve apontar para o serviço
 // PostgreSQL definido na rede do Docker Compose.
-var connectionString = builder.Configuration.GetConnectionString("Default");
-
-if (connectionString == null)
-    throw new Exception("Connection string 'Default' não encontrada.");
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new Exception("Connection string 'Default' não encontrada.");
 
 // Registra o AppDbContext utilizando o Entity Framework Core com PostgreSQL.
 // O interceptor é integrado ao contexto para executar regras adicionais
 // durante as operações de persistência.
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
-    options.UseNpgsql(connectionString)
+    options
+        .UseNpgsql(connectionString)
+        .UseSnakeCaseNamingConvention()
         // Aplica o interceptor para cada usuário ter acesso a suas entidades somente
         .AddInterceptors(sp.GetRequiredService<OwnedEntityInterceptor>())
 );
@@ -134,10 +134,8 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        var jwt = section.Get<JwtSettings>();
-        
-        if (jwt == null)
-            throw new Exception("Chave de JWT não encontrada.");
+        var jwt = section.Get<JwtSettings>()
+            ?? throw new Exception("Chave de JWT não encontrada.");
 
         // Define os parâmetros utilizados para validar os tokens recebidos.
         options.TokenValidationParameters = new TokenValidationParameters
