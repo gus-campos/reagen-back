@@ -26,279 +26,287 @@ namespace ReagenBack.Core.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("name");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_control_agencies");
 
                     b.HasIndex("UserId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_control_agencies_user_id_name");
 
-                    b.ToTable("ControlAgencies", (string)null);
+                    b.ToTable("control_agencies", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.FundingSource", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("name");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_funding_sources");
 
                     b.HasIndex("UserId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_funding_sources_user_id_name");
 
-                    b.ToTable("FundingSources", (string)null);
+                    b.ToTable("funding_sources", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Laboratory", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("name");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_laboratories");
 
                     b.HasIndex("UserId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_laboratories_user_id_name");
 
-                    b.ToTable("Laboratories", (string)null);
+                    b.ToTable("laboratories", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Package", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("ExpireDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("expire_date");
 
                     b.Property<int?>("FundingSourceId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("funding_source_id");
 
                     b.Property<DateOnly>("InDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("in_date");
 
                     b.Property<double>("Purity")
-                        .HasColumnType("double precision");
+                        .HasColumnType("double precision")
+                        .HasColumnName("purity");
 
                     b.Property<int>("ReagentId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("reagent_id");
 
                     b.Property<int>("SizeId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("size_id");
 
                     b.Property<int?>("SupplierId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("supplier_id");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_packages");
 
-                    b.HasIndex("FundingSourceId");
+                    b.HasIndex("FundingSourceId")
+                        .HasDatabaseName("ix_packages_funding_source_id");
 
-                    b.HasIndex("ReagentId");
+                    b.HasIndex("ReagentId")
+                        .HasDatabaseName("ix_packages_reagent_id");
 
-                    b.HasIndex("SizeId");
+                    b.HasIndex("SizeId")
+                        .HasDatabaseName("ix_packages_size_id");
 
-                    b.HasIndex("SupplierId");
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("ix_packages_supplier_id");
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Packages", (string)null);
+                    b.ToTable("packages", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Reagent", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int?>("ControlAgencyId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("control_agency_id");
 
                     b.Property<int>("Dimension")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("dimension");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("name");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_reagents");
 
-                    b.HasIndex("ControlAgencyId");
+                    b.HasIndex("ControlAgencyId")
+                        .HasDatabaseName("ix_reagents_control_agency_id");
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Reagents", (string)null);
+                    b.ToTable("reagents", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Size", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<double>("Amount")
-                        .HasColumnType("double precision");
+                        .HasColumnType("double precision")
+                        .HasColumnName("amount");
 
                     b.Property<int>("ReagentId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("reagent_id");
 
-                    b.Property<int>("Unit")
-                        .HasColumnType("integer");
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_sizes");
 
-                    b.HasIndex("ReagentId");
+                    b.HasIndex("ReagentId")
+                        .HasDatabaseName("ix_sizes_reagent_id");
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Sizes", (string)null);
+                    b.ToTable("sizes", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Supplier", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("name");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_suppliers");
 
                     b.HasIndex("UserId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_suppliers_user_id_name");
 
-                    b.ToTable("Suppliers", (string)null);
-                });
-
-            modelBuilder.Entity("ReagenBack.Core.Models.User", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AuthProviderId")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Email")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("suppliers", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Vial", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("LaboratoryId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("laboratory_id");
 
                     b.Property<DateOnly?>("OutDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("out_date");
 
                     b.Property<int>("PackageId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("package_id");
 
                     b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_vials");
 
-                    b.HasIndex("LaboratoryId");
+                    b.HasIndex("LaboratoryId")
+                        .HasDatabaseName("ix_vials_laboratory_id");
 
-                    b.HasIndex("PackageId");
+                    b.HasIndex("PackageId")
+                        .HasDatabaseName("ix_vials_package_id");
 
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Vials", (string)null);
-                });
-
-            modelBuilder.Entity("ReagenBack.Core.Models.ControlAgency", b =>
-                {
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ReagenBack.Core.Models.FundingSource", b =>
-                {
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ReagenBack.Core.Models.Laboratory", b =>
-                {
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.ToTable("vials", (string)null);
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Package", b =>
@@ -306,30 +314,28 @@ namespace ReagenBack.Core.Migrations
                     b.HasOne("ReagenBack.Core.Models.FundingSource", "FundingSource")
                         .WithMany()
                         .HasForeignKey("FundingSourceId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_packages_funding_sources_funding_source_id");
 
                     b.HasOne("ReagenBack.Core.Models.Reagent", "Reagent")
                         .WithMany()
                         .HasForeignKey("ReagentId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_packages_reagents_reagent_id");
 
                     b.HasOne("ReagenBack.Core.Models.Size", "Size")
                         .WithMany()
                         .HasForeignKey("SizeId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_packages_sizes_size_id");
 
                     b.HasOne("ReagenBack.Core.Models.Supplier", "Supplier")
                         .WithMany()
                         .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_packages_suppliers_supplier_id");
 
                     b.Navigation("FundingSource");
 
@@ -345,13 +351,8 @@ namespace ReagenBack.Core.Migrations
                     b.HasOne("ReagenBack.Core.Models.ControlAgency", "ControlAgency")
                         .WithMany()
                         .HasForeignKey("ControlAgencyId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_reagents_control_agencies_control_agency_id");
 
                     b.Navigation("ControlAgency");
                 });
@@ -362,24 +363,10 @@ namespace ReagenBack.Core.Migrations
                         .WithMany()
                         .HasForeignKey("ReagentId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_sizes_reagents_reagent_id");
 
                     b.Navigation("Reagent");
-                });
-
-            modelBuilder.Entity("ReagenBack.Core.Models.Supplier", b =>
-                {
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("ReagenBack.Core.Models.Vial", b =>
@@ -387,20 +374,16 @@ namespace ReagenBack.Core.Migrations
                     b.HasOne("ReagenBack.Core.Models.Laboratory", "Laboratory")
                         .WithMany()
                         .HasForeignKey("LaboratoryId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vials_laboratories_laboratory_id");
 
                     b.HasOne("ReagenBack.Core.Models.Package", "Package")
                         .WithMany()
                         .HasForeignKey("PackageId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
-
-                    b.HasOne("ReagenBack.Core.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_vials_packages_package_id");
 
                     b.Navigation("Laboratory");
 

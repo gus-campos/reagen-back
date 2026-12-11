@@ -11,7 +11,7 @@ public enum Dimension
     Mass = 0,
     Volume = 1,
     Count = 2,
-    Matter = 3
+    Matter = 3,
 }
 
 public enum Unit
@@ -22,12 +22,12 @@ public enum Unit
     Liter = 3,
     Milliliter = 4,
     Mol = 5,
-    Units = 6
+    Units = 6,
 }
 
 public class Size : IOwnedEntity
 {
-    public int Id { get; set;}
+    public int Id { get; set; }
     public int UserId { get; set; }
 
     public double Amount { get; set; }
@@ -37,20 +37,19 @@ public class Size : IOwnedEntity
     public Reagent Reagent { get; set; } = default!;
 
     [JsonIgnore]
-    public Dimension Dimension => MapUnitToDimension(Unit);
+    public Dimension Dimension => Map(Unit);
 
-    public static Dimension MapUnitToDimension(Unit unit) => _unitDimension[unit];
-
-    private static readonly Dictionary<Unit, Dimension> _unitDimension = new()
+    public static Dimension Map(Unit unit)
     {
-        { Unit.Kilogram, Dimension.Mass },
-        { Unit.Gram, Dimension.Mass },
-        { Unit.Milligram, Dimension.Mass },
-        { Unit.Liter, Dimension.Volume },
-        { Unit.Milliliter, Dimension.Volume },
-        { Unit.Mol, Dimension.Matter },
-        { Unit.Units, Dimension.Count },
-    };
+        return unit switch
+        {
+            Unit.Kilogram or Unit.Gram or Unit.Milligram => Dimension.Mass,
+            Unit.Liter or Unit.Milliliter => Dimension.Volume,
+            Unit.Mol => Dimension.Matter,
+            Unit.Units => Dimension.Count,
+            _ => throw new ArgumentOutOfRangeException(nameof(unit), unit, null),
+        };
+    }
 }
 
 public class SizeCreateDto
@@ -62,26 +61,24 @@ public class SizeCreateDto
 
 public class SizeReadDto : IEntity
 {
-    public int Id { get; set;}
+    public int Id { get; set; }
     public double Amount { get; set; }
     public Unit Unit { get; set; }
     public int ReagentId { get; set; }
 }
 
-public class SizeMapper(
-    // ReagentMapper reagentMapper
-) : IMapper<Size, SizeCreateDto, SizeReadDto>
+public class SizeMapper() : IMapper<Size, SizeCreateDto, SizeReadDto>
 {
     public Size ToEntity(SizeCreateDto dto, int id)
-    {    
+    {
         return new()
-        {    
+        {
             Id = id,
             Amount = dto.Amount,
             Unit = dto.Unit,
             ReagentId = dto.ReagentId,
         };
-    } 
+    }
 
     public SizeReadDto ToReadDto(Size size)
     {
@@ -90,7 +87,7 @@ public class SizeMapper(
             Id = size.Id,
             Amount = size.Amount,
             Unit = size.Unit,
-            ReagentId = size.ReagentId
+            ReagentId = size.ReagentId,
         };
     }
 }
