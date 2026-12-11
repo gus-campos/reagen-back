@@ -1,54 +1,133 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Utils;
 
 namespace ReagenBack.Core.Interceptors;
 
-public class OwnedEntityInterceptor(IHttpContextAccessor httpContextAccessor) 
-    : SaveChangesInterceptor
+public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveChangesInterceptor
 {
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result
+    )
+    {
+        var userId = GetCurrentUserId();
+
+        foreach (var reference in Prepare(eventData))
+        {
+            if (reference.CurrentValue is null)
+                reference.Load();
+
+            AssertIsOwnedByCurrent(reference, userId);
+        }
+
+        return result;
+    }
+
     public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,
-        CancellationToken cancellationToken = default
+        CancellationToken ct = default
     )
-    {   
-        // TODO: Não dá pra injetar por ser middleware?
-        var httpContext = new StructuredHttpContext(httpContextAccessor);
+    {
+        var userId = GetCurrentUserId();
 
-        if (eventData.Context == null)
-            throw new Exception("DbContext não disponível.");
+        foreach (var reference in Prepare(eventData))
+        {
+            if (reference.CurrentValue is null)
+                await reference.LoadAsync(ct);
 
-        var ownedEntries = eventData.Context.ChangeTracker.Entries<IOwnedEntity>()
+            AssertIsOwnedByCurrent(reference, userId);
+        }
+
+        return result;
+    }
+
+    private List<ReferenceEntry> Prepare(DbContextEventData eventData)
+    {
+        var context = eventData.Context
+            ?? throw new InvalidOperationException("DbContext não disponível.");
+
+        var entries = context
+            .ChangeTracker.Entries<IOwnedEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
 
-        // Só exige usuário quando há entidades com dono sendo alteradas (ex.: criar User não exige)
-        if (ownedEntries.Count == 0)
-            return await base.SavingChangesAsync(eventData, result, cancellationToken);
+        if (entries.Count == 0)
+            return [];
 
-        if (httpContext.UserId == null)
-            throw new Exception("Usuário não autenticado.");
+        var userId = GetCurrentUserId();
 
-        foreach (var entry in ownedEntries)
+        List<ReferenceEntry> references = [];
+
+        foreach (var entry in entries)
         {
-            // Na criação e atualização, injeta o UserId automaticamente
-            // (a atualização só encontra entidades do usuário, via query filter)
-            if (entry.State is EntityState.Added or EntityState.Modified)
-            {
-                entry.Entity.UserId = httpContext.UserId.Value;
-                continue;
-            }
+            ApplyAssertOwner(entry, userId);
 
-            // Na deleção, valida que pertence ao usuário atual
-            if (entry.State is EntityState.Deleted)
-            {
-                if (entry.Entity.UserId != httpContext.UserId)
-                    throw new Exception("Entidade não pertence ao usuário atual.");
-            }
+            if (entry.State != EntityState.Deleted)
+                references.AddRange(GetReferencesToValidate(entry));
         }
 
-        return await base.SavingChangesAsync(eventData, result, cancellationToken);
+        return references;
+    }
+
+    private static void ApplyAssertOwner(EntityEntry<IOwnedEntity> entry, int userId)
+    {
+        var userIdProp = entry.Property(e => e.UserId);
+
+        if (entry.State == EntityState.Added)
+        {
+            userIdProp.CurrentValue = userId;
+            return;
+        }
+
+        if (userIdProp.OriginalValue != userId || userIdProp.CurrentValue != userId)
+            throw new UnauthorizedAccessException("Entidade não pertence ao usuário atual.");
+    }
+
+    private static IEnumerable<ReferenceEntry> GetReferencesToValidate(EntityEntry entry)
+    {
+        return entry.References.Where(reference =>
+            PointsToOwnedEntity(reference) && HasForeignKeyToCheck(entry, reference)
+        );
+    }
+
+    private static bool PointsToOwnedEntity(ReferenceEntry reference)
+    {
+        return reference.Metadata is INavigation { IsOnDependent: true } nav
+            && typeof(IOwnedEntity).IsAssignableFrom(nav.TargetEntityType.ClrType);
+    }
+
+    private static bool HasForeignKeyToCheck(EntityEntry entry, ReferenceEntry reference)
+    {
+        var fkProps = ((INavigation)reference.Metadata)
+            .ForeignKey.Properties.Select(p => entry.Property(p.Name))
+            .ToList();
+
+        if (fkProps.Any(p => p.CurrentValue is null))
+            return false;
+
+        return entry.State == EntityState.Added || fkProps.Any(p => p.IsModified);
+    }
+
+    private static void AssertIsOwnedByCurrent(ReferenceEntry reference, int userId)
+    {
+        // Só verifica para garantir tipagem na verificação abaixo
+        if (reference.CurrentValue is not IOwnedEntity target)
+            throw new Exception("Tipo inválido para checagem.");
+
+        if (target.UserId != userId)
+            throw new UnauthorizedAccessException(
+                $"Referência inválida em '{reference.Metadata.Name}'."
+            );
+    }
+
+    private int GetCurrentUserId()
+    {
+        return httpContext.UserId
+            ?? throw new UnauthorizedAccessException("Usuário não autenticado.");
     }
 }
