@@ -2,6 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace ReagenBack.Core.Models;
 
+// TODO: mudar para string?
+// adicionar conversão
+// builder.Property(s => s.Unit).HasConversion<string>();
+// builder.Property(s => s.Dimension).HasConversion<string>();
 public enum Dimension
 {
     Mass = 0,
@@ -21,22 +25,6 @@ public enum Unit
     Units = 6
 }
 
-public static class UnitDimension
-{
-    public static Dimension Map(Unit unit) => _unitDimension[unit];
-
-    private static readonly Dictionary<Unit, Dimension> _unitDimension = new()
-    {
-        { Unit.Kilogram, Dimension.Mass },
-        { Unit.Gram, Dimension.Mass },
-        { Unit.Milligram, Dimension.Mass },
-        { Unit.Liter, Dimension.Volume },
-        { Unit.Milliliter, Dimension.Volume },
-        { Unit.Mol, Dimension.Matter },
-        { Unit.Units, Dimension.Count },
-    };
-}
-
 public class Size : IOwnedEntity
 {
     public int Id { get; set;}
@@ -49,7 +37,20 @@ public class Size : IOwnedEntity
     public Reagent Reagent { get; set; } = default!;
 
     [JsonIgnore]
-    public Dimension Dimension => UnitDimension.Map(Unit);
+    public Dimension Dimension => MapUnitToDimension(Unit);
+
+    public static Dimension MapUnitToDimension(Unit unit) => _unitDimension[unit];
+
+    private static readonly Dictionary<Unit, Dimension> _unitDimension = new()
+    {
+        { Unit.Kilogram, Dimension.Mass },
+        { Unit.Gram, Dimension.Mass },
+        { Unit.Milligram, Dimension.Mass },
+        { Unit.Liter, Dimension.Volume },
+        { Unit.Milliliter, Dimension.Volume },
+        { Unit.Mol, Dimension.Matter },
+        { Unit.Units, Dimension.Count },
+    };
 }
 
 public class SizeCreateDto
