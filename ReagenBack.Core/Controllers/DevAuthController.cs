@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using ReagenBack.Core.Configurations;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Services;
+using ReagenBack.Core.Settings;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
