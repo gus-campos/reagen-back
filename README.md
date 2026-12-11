@@ -1,5 +1,7 @@
 # Reagen Back
 
+API para controle de estoque de reagentes químicos de laboratório. Permite cadastrar reagentes (com dimensão, como massa ou volume, e órgão de controle), seus tamanhos de embalagem, os pacotes recebidos (pureza, datas de entrada e validade, fornecedor e fonte de financiamento) e os frascos individuais distribuídos entre laboratórios. Cada usuário enxerga e altera apenas os seus próprios dados.
+
 API ASP.NET Core (.NET 8) com PostgreSQL.
 
 ## Pré-requisitos
@@ -17,6 +19,8 @@ cp .env.example .env
 
 Edite o `.env` com a senha do banco e a chave JWT (mínimo de 32 caracteres).
 
+A senha do banco só é aplicada na primeira criação do volume. Se alterar `POSTGRES_USER` ou `POSTGRES_PASSWORD` depois, rode `docker compose down -v` para recriá-lo (apaga os dados).
+
 ## Rodar com Docker
 
 Na raiz do repositório (onde está o `docker-compose.yml`):
@@ -25,9 +29,11 @@ Na raiz do repositório (onde está o `docker-compose.yml`):
 docker compose up --build
 ```
 
-No Linux, caso receba um erro de permissão ao executar comandos Docker, adicione sudo antes dos comandos.
+No Linux, se aparecer erro de permissão ao executar comandos Docker, use `sudo` antes dos comandos ou adicione seu usuário ao grupo `docker`.
 
 A API fica em http://localhost:5078/swagger. As migrations são aplicadas automaticamente quando a API inicia.
+
+Para ver os logs: `docker compose logs -f api`
 
 Para parar: `docker compose down` (adicione `-v` para apagar os dados do banco).
 
@@ -39,11 +45,11 @@ No Swagger:
 
 1. Execute `POST /dev-auth` com um `providerUserId` e copie o `token` da resposta.
 2. Clique em **Authorize** e cole o token.
-3. A autenticação está feita, e consultas e operações serão realizadas vinculadas ao "usuário" com o providerUserId informado.
+3. Pronto: consultas e operações passam a valer para o "usuário" com o providerUserId informado.
 
 ## Rodar a API localmente
 
-Suba só o Postgres:
+Suba só o Postgres (a porta 5432 é publicada no host):
 
 ```bash
 docker compose up -d db
@@ -51,7 +57,7 @@ docker compose up -d db
 
 Se a API em container estiver rodando, pare-a antes (`docker compose stop api`), pois ela usa a mesma porta 5078.
 
-Crie `ReagenBack.Core/appsettings.Development.json` com os mesmos dados do `.env` (não use o `appsettings.json`, que é versionado):
+Crie `ReagenBack.Core/appsettings.Development.json` com os mesmos dados do `.env` (não use o `appsettings.json`, que é versionado). Usuário, senha e nome do banco devem ser iguais a `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB`, e a chave JWT igual a `JWT_KEY`. Dentro do Docker o host do banco é `db`; fora, é `localhost`:
 
 ```json
 {
@@ -80,8 +86,15 @@ dotnet ef migrations add <nomeDaMigration> --project ReagenBack.Core
 dotnet ef database update --project ReagenBack.Core
 ```
 
+Para listar as migrations ou remover a última (ainda não aplicada):
+
+```bash
+dotnet ef migrations list --project ReagenBack.Core
+dotnet ef migrations remove --project ReagenBack.Core
+```
+
 ## Build
 
 ```bash
-dotnet publish -c Release
+dotnet publish ReagenBack.Core -c Release
 ```
