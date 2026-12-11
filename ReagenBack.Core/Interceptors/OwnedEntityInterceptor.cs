@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.IdentityModel.Tokens;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Utils;
 
@@ -15,14 +14,23 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         InterceptionResult<int> result
     )
     {
-        var references = Prepare(eventData);
+        var entries = GetChangedOwnedEntries(eventData);
+        if (entries.Count == 0)
+            return result;
 
-        foreach (var reference in references)
+        var userId = GetCurrentUserId();
+
+        foreach (var reference in Prepare(entries, userId))
         {
             if (reference.CurrentValue is null)
                 reference.Load();
 
-            AssertIsOwnedByCurrent(reference);
+            if (IsResolvedAndOwned(reference, userId))
+                continue;
+
+            // Load voltou null: se existe para outro usuário, bloqueia; se não existe, a FK do banco recusa
+            if (ExistsForAnyUser(reference).Any())
+                throw InvalidReference(reference);
         }
 
         return result;
@@ -34,32 +42,42 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         CancellationToken ct = default
     )
     {
-        foreach (var reference in Prepare(eventData))
+        var entries = GetChangedOwnedEntries(eventData);
+        if (entries.Count == 0)
+            return result;
+
+        var userId = GetCurrentUserId();
+
+        foreach (var reference in Prepare(entries, userId))
         {
             if (reference.CurrentValue is null)
                 await reference.LoadAsync(ct);
 
-            AssertIsOwnedByCurrent(reference);
+            if (IsResolvedAndOwned(reference, userId))
+                continue;
+
+            if (await ExistsForAnyUser(reference).AnyAsync(ct))
+                throw InvalidReference(reference);
         }
 
         return result;
     }
 
-    private List<ReferenceEntry> Prepare(DbContextEventData eventData)
+    private static List<EntityEntry<IOwnedEntity>> GetChangedOwnedEntries(
+        DbContextEventData eventData
+    )
     {
         var context = eventData.Context
             ?? throw new InvalidOperationException("DbContext não disponível.");
 
-        var entries = context
+        return context
             .ChangeTracker.Entries<IOwnedEntity>()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
+    }
 
-        if (entries.Count == 0)
-            return [];
-
-        var userId = GetCurrentUserId();
-
+    private static List<ReferenceEntry> Prepare(List<EntityEntry<IOwnedEntity>> entries, int userId)
+    {
         List<ReferenceEntry> references = [];
 
         foreach (var entry in entries)
@@ -112,16 +130,30 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         return entry.State == EntityState.Added || fkProps.Any(p => p.IsModified);
     }
 
-    private void AssertIsOwnedByCurrent(ReferenceEntry reference)
+    // true: referência carregada e do usuário atual. false: não carregada (null).
+    // Lança se carregada mas de outro usuário.
+    private static bool IsResolvedAndOwned(ReferenceEntry reference, int userId)
     {
-        // Só verifica para garantir tipagem na verificação abaixo
         if (reference.CurrentValue is not IOwnedEntity target)
-            throw new Exception("Tipo inválido para checagem.");
+            return false;
 
-        if (target.UserId != GetCurrentUserId())
-            throw new UnauthorizedAccessException(
-                $"Referência inválida em '{reference.Metadata.Name}'."
-            );
+        if (target.UserId != userId)
+            throw InvalidReference(reference);
+
+        return true;
+    }
+
+    // Consulta a referência ignorando o filtro global de usuário
+    private static IQueryable<object> ExistsForAnyUser(ReferenceEntry reference)
+    {
+        return ((IQueryable<object>)reference.Query()).IgnoreQueryFilters();
+    }
+
+    private static UnauthorizedAccessException InvalidReference(ReferenceEntry reference)
+    {
+        return new UnauthorizedAccessException(
+            $"Referência inválida em '{reference.Metadata.Name}'."
+        );
     }
 
     private int GetCurrentUserId()
