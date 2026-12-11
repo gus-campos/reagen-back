@@ -2,10 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace ReagenBack.Core.Models;
 
-// TODO: mudar para string?
-// adicionar conversão
-// builder.Property(s => s.Unit).HasConversion<string>();
-// builder.Property(s => s.Dimension).HasConversion<string>();
 public enum Dimension
 {
     Mass = 0,

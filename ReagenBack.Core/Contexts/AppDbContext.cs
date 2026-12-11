@@ -12,6 +12,7 @@ public class AppDbContext(
     IStructuredHttpContext structuredHttpContext
 ) : DbContext(options)
 {
+    public DbSet<User> Users { get; set; } = null!;
     public DbSet<Package> Packages { get; set; } = null!;
     public DbSet<Vial> Vials { get; set; } = null!;
     public DbSet<Reagent> Reagents { get; set; } = null!;

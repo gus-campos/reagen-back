@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.IdentityModel.Tokens;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Utils;
 
@@ -14,14 +15,14 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         InterceptionResult<int> result
     )
     {
-        var userId = GetCurrentUserId();
+        var references = Prepare(eventData);
 
-        foreach (var reference in Prepare(eventData))
+        foreach (var reference in references)
         {
             if (reference.CurrentValue is null)
                 reference.Load();
 
-            AssertIsOwnedByCurrent(reference, userId);
+            AssertIsOwnedByCurrent(reference);
         }
 
         return result;
@@ -33,14 +34,12 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         CancellationToken ct = default
     )
     {
-        var userId = GetCurrentUserId();
-
         foreach (var reference in Prepare(eventData))
         {
             if (reference.CurrentValue is null)
                 await reference.LoadAsync(ct);
 
-            AssertIsOwnedByCurrent(reference, userId);
+            AssertIsOwnedByCurrent(reference);
         }
 
         return result;
@@ -113,13 +112,13 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         return entry.State == EntityState.Added || fkProps.Any(p => p.IsModified);
     }
 
-    private static void AssertIsOwnedByCurrent(ReferenceEntry reference, int userId)
+    private void AssertIsOwnedByCurrent(ReferenceEntry reference)
     {
         // Só verifica para garantir tipagem na verificação abaixo
         if (reference.CurrentValue is not IOwnedEntity target)
             throw new Exception("Tipo inválido para checagem.");
 
-        if (target.UserId != userId)
+        if (target.UserId != GetCurrentUserId())
             throw new UnauthorizedAccessException(
                 $"Referência inválida em '{reference.Metadata.Name}'."
             );

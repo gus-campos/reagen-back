@@ -11,7 +11,5 @@ public class SizeConfiguration : IEntityTypeConfiguration<Size>
         builder.HasOne(s => s.Reagent).WithMany().OnDelete(DeleteBehavior.Cascade);
 
         builder.Property(s => s.Unit).HasConversion<string>().HasMaxLength(20);
-
-        builder.Property(s => s.Dimension).HasConversion<string>().HasMaxLength(20);
     }
 }
