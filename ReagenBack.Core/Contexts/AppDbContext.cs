@@ -1,7 +1,7 @@
-
-using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using ReagenBack.Core.Contexts.Configurations;
+using ReagenBack.Core.Contexts.Conventions;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Utils;
 
@@ -11,7 +11,7 @@ public class AppDbContext(
     DbContextOptions<AppDbContext> options,
     IStructuredHttpContext structuredHttpContext
 ) : DbContext(options)
-{   
+{
     public DbSet<Package> Packages { get; set; } = null!;
     public DbSet<Vial> Vials { get; set; } = null!;
     public DbSet<Reagent> Reagents { get; set; } = null!;
@@ -23,190 +23,50 @@ public class AppDbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Necessário materializar antes de iterar
-        var modelEntityTypes = modelBuilder.Model.GetEntityTypes().ToList();
-        foreach (var entityType in modelEntityTypes)
-        {   
-            // Se implementa interface
-            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
-                continue;
-
-            var ownedEntityType = entityType;
-
-            // Construir filter de UserId
-
-            var parameter = Expression.Parameter(ownedEntityType.ClrType, "entity");
-            var userId = Expression.Property(parameter, nameof(IOwnedEntity.UserId));
-            var currentUserId = Expression.Call(
-                Expression.Constant(this),
-                typeof(AppDbContext).GetMethod(nameof(GetCurrentUserId), BindingFlags.NonPublic | BindingFlags.Instance)!
-            );
-            var convert = Expression.Convert(userId, typeof(int?));
-            var filter = Expression.Lambda(Expression.Equal(convert, currentUserId), parameter);
-
-            // Atribuir filtro
-            modelBuilder.Entity(ownedEntityType.ClrType)
-                .HasQueryFilter(filter);
-        }
-
-        /////////////////////////////////////////////
         base.OnModelCreating(modelBuilder);
-        ////////////////////////////////////////////
-        
-        modelEntityTypes = [..modelBuilder.Model.GetEntityTypes()];
-        foreach (var entityType in modelEntityTypes)
-        {   
-            // Se implementa interface
-            if (!typeof(IOwnedEntity).IsAssignableFrom(entityType.ClrType))
-                continue;
-
-            var ownedEntityType = entityType;
-
-            // Expecificar que UserId é um FK em todas entidades de IOwnedEntity
-            modelBuilder.Entity(ownedEntityType.ClrType)
-                .HasOne(typeof(User))
-                .WithMany()
-                .HasForeignKey(nameof(IOwnedEntity.UserId))
-                .OnDelete(DeleteBehavior.Cascade);
-        }
-
-        // TABLES
-
-        modelBuilder.Entity<User>().ToTable("Users");
-        modelBuilder.Entity<Package>().ToTable("Packages");
-        modelBuilder.Entity<Vial>().ToTable("Vials");
-        modelBuilder.Entity<Reagent>().ToTable("Reagents");
-        modelBuilder.Entity<Size>().ToTable("Sizes");
-        modelBuilder.Entity<Supplier>().ToTable("Suppliers");
-        modelBuilder.Entity<FundingSource>().ToTable("FundingSources");
-        modelBuilder.Entity<ControlAgency>().ToTable("ControlAgencies");
-        modelBuilder.Entity<Laboratory>().ToTable("Laboratories");
 
         // RELATIOSHIPS
 
-        // Package
+        modelBuilder.ApplyConfiguration(new PackageConfiguration());
+        modelBuilder.ApplyConfiguration(new VialConfiguration());
+        modelBuilder.ApplyConfiguration(new ReagentConfiguration());
+        modelBuilder.ApplyConfiguration(new SizeConfiguration());
 
-        modelBuilder.Entity<Package>()
-            .HasOne(p => p.Size)
-            .WithMany()
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Package>()
-            .HasOne(p => p.Reagent)
-            .WithMany()
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Package>()
-            .HasOne(p => p.FundingSource)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
-
-        modelBuilder.Entity<Package>()
-            .HasOne(p => p.Supplier)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
-
-        // Vial
-
-        modelBuilder.Entity<Vial>()
-            .HasOne(v => v.Package)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
-        
-        modelBuilder.Entity<Vial>()
-            .HasOne(v => v.Laboratory)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
-
-        // Reagent
-
-        modelBuilder.Entity<Reagent>()
-            .HasOne(r => r.ControlAgency)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
-
-        // Size
-
-        modelBuilder.Entity<Size>()
-            .HasOne(s => s.Reagent)
-            .WithMany()
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // AUTO INCLUDE
-
-        // Reagent
-
-        modelBuilder.Entity<Reagent>()
-            .Navigation(r => r.ControlAgency)
-            .AutoInclude();
-
-        // Size
-
-        modelBuilder.Entity<Size>()
-            .Navigation(s => s.Reagent)
-            .AutoInclude();
-
-        // Package
-
-        modelBuilder.Entity<Package>()
-            .Navigation(p => p.Reagent)
-            .AutoInclude();
-
-        modelBuilder.Entity<Package>()
-            .Navigation(p => p.FundingSource)
-            .AutoInclude();
-
-        modelBuilder.Entity<Package>()
-            .Navigation(p => p.Supplier)
-            .AutoInclude();
-
-        modelBuilder.Entity<Package>()
-            .Navigation(p => p.Size)
-            .AutoInclude();
-
-        // Vial
-
-        modelBuilder.Entity<Vial>()
-            .Navigation(v => v.Laboratory)
-            .AutoInclude();
-        
-        modelBuilder.Entity<Vial>()
-            .Navigation(v => v.Package)
-            .AutoInclude();
-
-        // Size
-
-        modelBuilder.Entity<Size>()
-            .Navigation(s => s.Reagent)
-            .AutoInclude();
+        ApplyOwnedEntityQueryFilters(modelBuilder);
     }
 
-    public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        var currentUserId = GetCurrentUserId();
-
-        var entries = ChangeTracker.Entries<IOwnedEntity>()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified);
-            
-        foreach (var entry in entries)
-        {
-            // O dono da própria entidade é definido pelo OwnedEntityInterceptor
-            foreach (var reference in entry.References)
-            {
-                if (reference.TargetEntry?.Entity is IOwnedEntity referenced)
-                {
-                    if (referenced.UserId != currentUserId)
-                        throw new Exception("Não pode referenciar entidades de outros usuários.");
-                }
-            }
-        }
-
-        return await base.SaveChangesAsync(ct);
+        configurationBuilder.Conventions.Add(_ => new NamedOptionUniqueNameConvention());
     }
 
-    // Obter auth provider id a partir do contexto, capturado em middleware
     private int? GetCurrentUserId()
     {
         return structuredHttpContext.UserId;
+    }
+
+    private void ApplyOwnedEntityQueryFilters(ModelBuilder modelBuilder)
+    {
+        var method = typeof(AppDbContext).GetMethod(
+            nameof(SetOwnedFilter),
+            BindingFlags.NonPublic | BindingFlags.Instance
+        )!;
+
+        var ownedTypes = modelBuilder
+            .Model.GetEntityTypes()
+            .Select(e => e.ClrType)
+            .Where(t => typeof(IOwnedEntity).IsAssignableFrom(t));
+
+        foreach (var type in ownedTypes)
+        {
+            method.MakeGenericMethod(type).Invoke(this, [modelBuilder]);
+        }
+    }
+
+    private void SetOwnedFilter<T>(ModelBuilder modelBuilder)
+        where T : class, IOwnedEntity
+    {
+        modelBuilder.Entity<T>().HasQueryFilter(e => e.UserId == GetCurrentUserId());
+        modelBuilder.Entity<T>().Property(e => e.UserId).IsConcurrencyToken();
     }
 }
