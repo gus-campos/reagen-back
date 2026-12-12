@@ -1,4 +1,3 @@
-
 namespace ReagenBack.Core.Models;
 
 public class Package : IOwnedEntity
@@ -15,7 +14,7 @@ public class Package : IOwnedEntity
 
     public int ReagentId { get; set; }
     public Reagent Reagent { get; set; } = default!;
-    
+
     public int? FundingSourceId { get; set; }
     public FundingSource? FundingSource { get; set; }
 
@@ -41,7 +40,7 @@ public class PackageReadDto : IEntity
     public double Purity { get; set; }
     public DateOnly InDate { get; set; }
     public DateOnly ExpireDate { get; set; }
-    
+
     public SizeReadDto Size { get; set; } = default!;
     public ReagentReadDto Reagent { get; set; } = default!;
     public FundingSourceReadDto? FundingSource { get; set; }
@@ -49,16 +48,16 @@ public class PackageReadDto : IEntity
 }
 
 public class PackageMapper(
-        SizeMapper sizeMapper,
-        ReagentMapper reagentMapper,
-        FundingSourceMapper fundingSourceMapper,
-        SupplierMapper supplierMapper
+    SizeMapper sizeMapper,
+    ReagentMapper reagentMapper,
+    FundingSourceMapper fundingSourceMapper,
+    SupplierMapper supplierMapper
 ) : IMapper<Package, PackageCreateDto, PackageReadDto>
 {
     public Package ToEntity(PackageCreateDto dto, int id)
-    {    
+    {
         return new()
-        {    
+        {
             Id = id,
             Purity = dto.Purity,
             InDate = dto.InDate,
@@ -69,12 +68,12 @@ public class PackageMapper(
             FundingSourceId = dto.FundingSourceId,
             SupplierId = dto.SupplierId,
         };
-    } 
+    }
 
     public PackageReadDto ToReadDto(Package package)
     {
-        return new() 
-        {    
+        return new()
+        {
             Id = package.Id,
             Purity = package.Purity,
             InDate = package.InDate,
@@ -82,7 +81,10 @@ public class PackageMapper(
 
             Size = sizeMapper.ToReadDto(package.Size),
             Reagent = reagentMapper.ToReadDto(package.Reagent),
-            FundingSource = package.FundingSource == null ? null : fundingSourceMapper.ToReadDto(package.FundingSource),
+            FundingSource =
+                package.FundingSource == null
+                    ? null
+                    : fundingSourceMapper.ToReadDto(package.FundingSource),
             Supplier = package.Supplier == null ? null : supplierMapper.ToReadDto(package.Supplier),
         };
     }

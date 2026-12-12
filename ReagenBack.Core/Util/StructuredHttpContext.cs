@@ -15,7 +15,8 @@ public interface IStructuredHttpContext
     public string? AuthProviderId { get; }
 }
 
-public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor) : IStructuredHttpContext
+public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor)
+    : IStructuredHttpContext
 {
     private HttpContext? _httpContext = httpContextAccessor.HttpContext;
 
@@ -28,10 +29,7 @@ public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor) : I
 
             object? currentUserId;
 
-            _httpContext.Items.TryGetValue(
-                HeaderEntry.CurrentUserId, 
-                out currentUserId
-            );
+            _httpContext.Items.TryGetValue(HeaderEntry.CurrentUserId, out currentUserId);
 
             if (currentUserId == null)
                 return null;
@@ -41,7 +39,6 @@ public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor) : I
 
             return (int)currentUserId;
         }
-
         set
         {
             if (_httpContext == null)
@@ -59,6 +56,6 @@ public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor) : I
                 throw new Exception("Contexto indisponível.");
 
             return _httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        }   
+        }
     }
 }

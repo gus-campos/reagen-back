@@ -1,43 +1,38 @@
-
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Repositories;
 
 namespace ReagenBack.Core.Services;
 
-public class UserService(
-    UserRepository repository,
-    UserMapper mapper
-) 
+public class UserService(UserRepository repository, UserMapper mapper)
 {
-    protected readonly UserRepository _repository = repository;
+    public async Task<UserDto?> GetUserAsync(string authProviderId)
+    {
+        var user = await repository.GetByProviderIdAsync(authProviderId);
 
-    public async Task<UserDto?> GetUserAsync(string authProviderId) {
+        if (user == null)
+            return null;
 
-        var user = await _repository.GetByProviderIdAsync(authProviderId);
-        
-        if (user == null) return null;
-        
         return mapper.ToDto(user);
     }
 
-    public async Task<UserDto> AddUserAsync(string authProviderId, UserDto dto) {
-
+    public async Task<UserDto> AddUserAsync(string authProviderId, UserDto dto)
+    {
         // Verificar se já existe
-        var user = await _repository.GetByProviderIdAsync(authProviderId);
+        var user = await repository.GetByProviderIdAsync(authProviderId);
 
         if (user != null)
             throw new Exception("Usuário já existente não pode ser adicionado.");
 
         // Id será gerado pelo banco.
         var entity = mapper.ToEntity(dto, authProviderId, 0);
-        entity = await _repository.AddAsync(entity);
+        entity = await repository.AddAsync(entity);
         return mapper.ToDto(entity);
     }
 
-    public async Task<UserDto?> UpdateUserAsync(string authProviderId, UserDto dto) {
-        
+    public async Task<UserDto?> UpdateUserAsync(string authProviderId, UserDto dto)
+    {
         // Buscar usuário para encontrar seu id
-        var user = await _repository.GetByProviderIdAsync(authProviderId);
+        var user = await repository.GetByProviderIdAsync(authProviderId);
 
         if (user == null)
             return null;
@@ -49,16 +44,15 @@ public class UserService(
         // E esquecer de mapear
         // Eles serão sobrescritos no banco.
         user = mapper.ToEntity(dto, user.AuthProviderId, user.Id);
-        user = await _repository.UpdateAsync(user);
-        
-        if (user == null) 
-            throw new Exception("Inesperado que user encontrado não fosse atualizado.");
+
+        user = await repository.UpdateAsync(user)
+            ?? throw new Exception("Inesperado que user encontrado não fosse atualizado.");
 
         return mapper.ToDto(user);
     }
 
-    public async Task<bool> DeleteUserAsync(string authProviderId) {
-
-        return await _repository.DeleteByProviderIdAsync(authProviderId);
+    public async Task<bool> DeleteUserAsync(string authProviderId)
+    {
+        return await repository.DeleteByProviderIdAsync(authProviderId);
     }
 }
