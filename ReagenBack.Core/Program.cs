@@ -12,7 +12,7 @@ using ReagenBack.Core.Models;
 using ReagenBack.Core.Repositories;
 using ReagenBack.Core.Services;
 using ReagenBack.Core.Settings;
-using ReagenBack.Core.Utils;
+using ReagenBack.Core.Util;
 
 namespace ReagenBack.Core;
 
