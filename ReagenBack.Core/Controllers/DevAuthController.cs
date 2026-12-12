@@ -26,7 +26,7 @@ public class DevAuthController(
     {
         // Este endpoint permite simular a identidade de qualquer usuário.
         // Sua exposição em produção possibilitaria a personificação de usuários
-        if (!environment.IsDevelopment())
+        if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing"))
             return NotFound();
 
         // Cria o usuário na primeira vez, para o token já ser utilizável

@@ -27,6 +27,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     public async Task DisposeAsync() => await _container.DisposeAsync();
 
+    public string ConnectionString => _container.GetConnectionString();
+
     /// <summary>
     /// Cria um contexto configurado como o da aplicação, incluindo convenção
     /// snake_case e o interceptor de entidades pertencentes ao usuário.
