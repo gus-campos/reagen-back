@@ -1,5 +1,5 @@
 using ReagenBack.Core.Repositories;
-using ReagenBack.Core.Utils;
+using ReagenBack.Core.Util;
 
 namespace ReagenBack.Core.Middlewares;
 

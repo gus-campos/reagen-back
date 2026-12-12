@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
 using ReagenBack.Core.Models;
-using ReagenBack.Core.Utils;
+using ReagenBack.Core.Util;
 
 namespace ReagenBack.Core.Interceptors;
 

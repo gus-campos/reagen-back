@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ReagenBack.Core.Contexts.Configurations;
 using ReagenBack.Core.Contexts.Conventions;
 using ReagenBack.Core.Models;
-using ReagenBack.Core.Utils;
+using ReagenBack.Core.Util;
 
 namespace ReagenBack.Core.Contexts;
 
