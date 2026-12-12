@@ -13,13 +13,14 @@ namespace ReagenBack.Core.Controllers;
 
 [ApiController]
 [Route("dev-auth")]
-// Gera token sem senha, apenas para desenvolvimento
 public class DevAuthController(
     IOptions<JwtSettings> jwtOptions,
     IWebHostEnvironment environment,
     UserService userService
 ) : ControllerBase
 {
+    // Gera token sem senha, apenas para desenvolvimento
+
     private string _key = jwtOptions.Value.Key;
 
     [AllowAnonymous]
