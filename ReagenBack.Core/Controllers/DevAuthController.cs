@@ -1,12 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using ReagenBack.Core.Models;
 using ReagenBack.Core.Services;
 using ReagenBack.Core.Settings;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace ReagenBack.Core.Controllers;
 
@@ -21,6 +22,7 @@ public class DevAuthController(
 {
     private string _key = jwtOptions.Value.Key;
 
+    [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> GenerateToken(string providerUserId)
     {
@@ -33,10 +35,7 @@ public class DevAuthController(
         if (await userService.GetUserAsync(providerUserId) == null)
             await userService.AddUserAsync(providerUserId, new UserDto { Name = providerUserId });
 
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, providerUserId)
-        };
+        var claims = new[] { new Claim(ClaimTypes.NameIdentifier, providerUserId) };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

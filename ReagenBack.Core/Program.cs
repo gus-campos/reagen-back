@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using ReagenBack.Core.Contexts;
@@ -158,7 +159,9 @@ public class Program
             });
 
         // Habilita o mecanismo de autorização para proteger os endpoints da aplicação.
-        builder.Services.AddAuthorization();
+        builder
+            .Services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         // -----------------------------------------------------------------------------
         // DOCUMENTAÇÃO DA API (SWAGGER / OPENAPI)
