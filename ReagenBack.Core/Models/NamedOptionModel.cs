@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace ReagenBack.Core.Models;
 
 public abstract class NamedOption : IOwnedEntity
@@ -7,18 +5,18 @@ public abstract class NamedOption : IOwnedEntity
     public int Id { get; set; }
     public int UserId { get; set; }
 
-    public string Name { get; set; } = default!;
+    public string Name { get; set; } = default;
 }
 
 public abstract class NamedOptionCreateDto
 {
-    public string Name { get; set; } = default!;
+    public string Name { get; set; } = default;
 }
 
 public abstract class NamedOptionReadDto : IEntity
 {
     public int Id { get; set; }
-    public string Name { get; set; } = default!;
+    public string Name { get; set; } = default;
 }
 
 public abstract class NamedOptionMapper<TEntity, TCreateDto, TReadDto>

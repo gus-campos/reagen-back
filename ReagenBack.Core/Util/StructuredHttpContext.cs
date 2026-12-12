@@ -1,13 +1,6 @@
 using System.Security.Claims;
 
-namespace ReagenBack.Core.Utils;
-
-static class HeaderEntry
-{
-    public const string AuthProviderId = "authProviderId";
-    public const string CurrentUserId = "currentUserId";
-    public const string ProviderUserId = "providerUserId";
-}
+namespace ReagenBack.Core.Util;
 
 public interface IStructuredHttpContext
 {
@@ -18,7 +11,7 @@ public interface IStructuredHttpContext
 public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor)
     : IStructuredHttpContext
 {
-    private HttpContext? _httpContext = httpContextAccessor.HttpContext;
+    private readonly HttpContext? _httpContext = httpContextAccessor.HttpContext;
 
     public int? UserId
     {
@@ -27,9 +20,7 @@ public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor)
             if (_httpContext == null)
                 throw new Exception("Contexto indisponível.");
 
-            object? currentUserId;
-
-            _httpContext.Items.TryGetValue(HeaderEntry.CurrentUserId, out currentUserId);
+            _httpContext.Items.TryGetValue(HeaderEntry.CurrentUserId, out object? currentUserId);
 
             if (currentUserId == null)
                 return null;
@@ -58,4 +49,11 @@ public class StructuredHttpContext(IHttpContextAccessor httpContextAccessor)
             return _httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         }
     }
+}
+
+static class HeaderEntry
+{
+    public const string AuthProviderId = "authProviderId";
+    public const string CurrentUserId = "currentUserId";
+    public const string ProviderUserId = "providerUserId";
 }
