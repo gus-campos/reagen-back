@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ReagenBack.Core.Models;
 
 public abstract class NamedOption : IOwnedEntity
@@ -10,6 +12,7 @@ public abstract class NamedOption : IOwnedEntity
 
 public abstract class NamedOptionCreateDto
 {
+    [Required, StringLength(200)]
     public string Name { get; set; } = default!;
 }
 

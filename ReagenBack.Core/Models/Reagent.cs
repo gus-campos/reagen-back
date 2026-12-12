@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace ReagenBack.Core.Models;
 
 public class Reagent : IOwnedEntity
@@ -14,6 +16,7 @@ public class Reagent : IOwnedEntity
 
 public class ReagentCreateDto
 {
+    [Required, StringLength(200)]
     public string Name { get; set; } = default!;
     public Dimension Dimension { get; set; }
     public int? ControlAgencyId { get; set; }
