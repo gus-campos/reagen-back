@@ -14,25 +14,8 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         InterceptionResult<int> result
     )
     {
-        var entries = GetChangedOwnedEntries(eventData);
-        if (entries.Count == 0)
-            return result;
-
-        var userId = GetCurrentUserId();
-
-        foreach (var reference in Prepare(entries, userId))
-        {
-            if (reference.CurrentValue is null)
-                reference.Load();
-
-            if (IsResolvedAndOwned(reference, userId))
-                continue;
-
-            // Load voltou null: se existe para outro usuário, bloqueia; se não existe, a FK do banco recusa
-            if (ExistsForAnyUser(reference).Any())
-                throw InvalidReference(reference);
-        }
-
+        // Com async: false nada fica pendente, então não há bloqueio
+        ValidateAsync(eventData, async: false, CancellationToken.None).GetAwaiter().GetResult();
         return result;
     }
 
@@ -42,25 +25,45 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         CancellationToken ct = default
     )
     {
+        await ValidateAsync(eventData, async: true, ct);
+        return result;
+    }
+
+    private async ValueTask ValidateAsync(
+        DbContextEventData eventData,
+        bool async,
+        CancellationToken ct
+    )
+    {
         var entries = GetChangedOwnedEntries(eventData);
+
         if (entries.Count == 0)
-            return result;
+            return;
 
         var userId = GetCurrentUserId();
 
-        foreach (var reference in Prepare(entries, userId))
+        var referencesToValidate = AssertOwnershipAndGetReferences(entries, userId);
+
+        foreach (var reference in referencesToValidate)
         {
             if (reference.CurrentValue is null)
-                await reference.LoadAsync(ct);
+            {
+                if (async)
+                    await reference.LoadAsync(ct);
+                else
+                    reference.Load();
+            }
 
             if (IsResolvedAndOwned(reference, userId))
                 continue;
 
-            if (await ExistsForAnyUser(reference).AnyAsync(ct))
+            var query = QueryForAnyUser(reference);
+            var exists = async ? await query.AnyAsync(ct) : query.Any();
+
+            // FK inexistente passa: não é trabalho deste interceptor
+            if (exists)
                 throw InvalidReference(reference);
         }
-
-        return result;
     }
 
     private static List<EntityEntry<IOwnedEntity>> GetChangedOwnedEntries(
@@ -76,7 +79,10 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
             .ToList();
     }
 
-    private static List<ReferenceEntry> Prepare(List<EntityEntry<IOwnedEntity>> entries, int userId)
+    private static List<ReferenceEntry> AssertOwnershipAndGetReferences(
+        List<EntityEntry<IOwnedEntity>> entries,
+        int userId
+    )
     {
         List<ReferenceEntry> references = [];
 
@@ -143,9 +149,9 @@ public class OwnedEntityInterceptor(IStructuredHttpContext httpContext) : SaveCh
         return true;
     }
 
-    // Consulta a referência ignorando o filtro global de usuário
-    private static IQueryable<object> ExistsForAnyUser(ReferenceEntry reference)
+    private static IQueryable<object> QueryForAnyUser(ReferenceEntry reference)
     {
+        // Ignora filtros para poder ver além das instâncias que pertencem ao usuário
         return ((IQueryable<object>)reference.Query()).IgnoreQueryFilters();
     }
 
