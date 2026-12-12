@@ -98,3 +98,26 @@ dotnet ef migrations remove --project ReagenBack.Core
 ```bash
 dotnet publish ReagenBack.Core -c Release
 ```
+
+## Testes de integração
+
+Os testes usam um PostgreSQL 16 descartável via Testcontainers. O banco recebe
+as migrations reais da aplicação e é limpo antes de cada teste; não é necessário
+subir o `docker compose` nem configurar variáveis de ambiente.
+
+É preciso ter o Docker em execução. 
+
+```bash
+sudo systemctl start docker
+```
+
+Para rodar os testes:
+
+```bash
+dotnet test
+```
+
+Para criar um teste de integração, herde de `PostgreSqlTestBase` e receba o
+`PostgreSqlFixture` no construtor. Use `Database.CreateDbContext(userId)` para
+obter um `AppDbContext` configurado com PostgreSQL, `snake_case` e o mesmo
+`OwnedEntityInterceptor` da aplicação.
