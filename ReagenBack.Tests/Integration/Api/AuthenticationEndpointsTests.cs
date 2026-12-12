@@ -5,7 +5,8 @@ using ReagenBack.Tests.Infrastructure;
 
 namespace ReagenBack.Tests.Integration.Api;
 
-public sealed class AuthenticationEndpointsTests(PostgreSqlFixture database) : PostgreSqlTestBase(database)
+public sealed class AuthenticationEndpointsTests(PostgreSqlFixture database)
+    : PostgreSqlTestBase(database)
 {
     [Fact]
     public async Task PostDevAuth_WhenRequestHasNoBearerToken_CreatesUserAndReturnsToken()
@@ -17,6 +18,7 @@ public sealed class AuthenticationEndpointsTests(PostgreSqlFixture database) : P
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var payload = await response.Content.ReadFromJsonAsync<TokenResponse>();
+
         payload!.Token.Should().NotBeNullOrWhiteSpace();
     }
 

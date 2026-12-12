@@ -7,14 +7,14 @@ namespace ReagenBack.Core.Controllers;
 [ApiController]
 public abstract class CrudControllerBase<TEntity, TCreateDto, TReadDto>(
     ICrudService<TEntity, TCreateDto, TReadDto> crudService
-) : ControllerBase 
+) : ControllerBase
     where TEntity : class, IEntity
     where TCreateDto : class
     where TReadDto : class, IEntity
 {
     [HttpGet]
     public virtual async Task<ActionResult<IEnumerable<TReadDto>>> Get()
-    {   
+    {
         var readDtos = await crudService.GetAllAsync();
         return Ok(readDtos);
     }
@@ -23,7 +23,10 @@ public abstract class CrudControllerBase<TEntity, TCreateDto, TReadDto>(
     public virtual async Task<ActionResult<TReadDto>> Get(int id)
     {
         var readDto = await crudService.GetByIdAsync(id);
-        if (readDto == null) return NotFound();
+
+        if (readDto == null)
+            return NotFound();
+
         return Ok(readDto);
     }
 
@@ -32,18 +35,17 @@ public abstract class CrudControllerBase<TEntity, TCreateDto, TReadDto>(
     {
         var readDto = await crudService.AddAsync(createDto);
 
-        return CreatedAtAction(
-            nameof(Get), 
-            new { id = readDto.Id }, 
-            readDto
-        );
+        return CreatedAtAction(nameof(Get), new { id = readDto.Id }, readDto);
     }
 
     [HttpPut("{id}")]
     public virtual async Task<IActionResult> Put(int id, TCreateDto createDto)
-    {   
+    {
         var readDto = await crudService.UpdateAsync(id, createDto);
-        if (readDto == null) return NotFound();
+
+        if (readDto == null)
+            return NotFound();
+
         return NoContent();
     }
 
@@ -51,7 +53,10 @@ public abstract class CrudControllerBase<TEntity, TCreateDto, TReadDto>(
     public virtual async Task<IActionResult> Delete(int id)
     {
         bool deleted = await crudService.DeleteAsync(id);
-        if (!deleted) return NotFound();
+
+        if (!deleted)
+            return NotFound();
+
         return NoContent();
     }
 }

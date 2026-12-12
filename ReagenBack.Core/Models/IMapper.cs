@@ -1,4 +1,3 @@
-
 namespace ReagenBack.Core.Models;
 
 public interface IMapper<TEntity, TCreateDto, TReadDto>

@@ -1,4 +1,3 @@
-
 namespace ReagenBack.Core.Settings;
 
 public class JwtSettings

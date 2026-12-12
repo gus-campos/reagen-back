@@ -1,4 +1,3 @@
-
 namespace ReagenBack.Core.Models;
 
 public class Reagent : IOwnedEntity
@@ -28,32 +27,31 @@ public class ReagentReadDto : IEntity
     public ControlAgencyReadDto? ControlAgency { get; set; }
 }
 
-
-public class ReagentMapper(
-    ControlAgencyMapper controlAgencyMapper
-) : IMapper<Reagent, ReagentCreateDto, ReagentReadDto>
+public class ReagentMapper(ControlAgencyMapper controlAgencyMapper)
+    : IMapper<Reagent, ReagentCreateDto, ReagentReadDto>
 {
     public Reagent ToEntity(ReagentCreateDto dto, int id)
-    {    
+    {
         return new()
-        {    
+        {
             Id = id,
             Name = dto.Name,
             Dimension = dto.Dimension,
-            ControlAgencyId = dto.ControlAgencyId
+            ControlAgencyId = dto.ControlAgencyId,
         };
-    } 
+    }
 
     public ReagentReadDto ToReadDto(Reagent reagent)
     {
-        return new() 
-        {    
+        return new()
+        {
             Id = reagent.Id,
             Name = reagent.Name,
             Dimension = reagent.Dimension,
-            ControlAgency = reagent.ControlAgency == null 
-                ? null 
-                : controlAgencyMapper.ToReadDto(reagent.ControlAgency)
+            ControlAgency =
+                reagent.ControlAgency == null
+                    ? null
+                    : controlAgencyMapper.ToReadDto(reagent.ControlAgency),
         };
     }
 }

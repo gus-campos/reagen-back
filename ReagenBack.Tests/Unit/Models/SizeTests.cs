@@ -11,7 +11,10 @@ public class SizeTests
     [InlineData(MeasurementUnit.Liter, Dimension.Volume)]
     [InlineData(MeasurementUnit.Mol, Dimension.Matter)]
     [InlineData(MeasurementUnit.Units, Dimension.Count)]
-    public void Map_WhenUnitIsValid_ReturnsExpectedDimension(MeasurementUnit unit, Dimension expected)
+    public void Map_WhenUnitIsValid_ReturnsExpectedDimension(
+        MeasurementUnit unit,
+        Dimension expected
+    )
     {
         Size.Map(unit).Should().Be(expected);
     }

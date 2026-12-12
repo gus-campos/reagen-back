@@ -8,8 +8,6 @@ public class ReagentConfiguration : IEntityTypeConfiguration<Reagent>
 {
     public void Configure(EntityTypeBuilder<Reagent> builder)
     {
-        builder.HasOne(r => r.ControlAgency)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);    
+        builder.HasOne(r => r.ControlAgency).WithMany().OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -8,20 +8,12 @@ public class PackageConfiguration : IEntityTypeConfiguration<Package>
 {
     public void Configure(EntityTypeBuilder<Package> builder)
     {
-        builder.HasOne(p => p.Size)
-            .WithMany()
-            .OnDelete(DeleteBehavior.Cascade);
-            
-        builder.HasOne(p => p.Reagent)
-            .WithMany()
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(p => p.Size).WithMany().OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(p => p.FundingSource)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(p => p.Reagent).WithMany().OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(p => p.Supplier)
-            .WithMany()
-            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(p => p.FundingSource).WithMany().OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(p => p.Supplier).WithMany().OnDelete(DeleteBehavior.SetNull);
     }
 }

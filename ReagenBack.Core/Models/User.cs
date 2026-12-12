@@ -1,4 +1,3 @@
-
 namespace ReagenBack.Core.Models;
 
 public class User : IEntity
@@ -16,25 +15,21 @@ public class UserDto
     public string? Email { get; set; }
 }
 
-public class UserMapper {
-
+public class UserMapper
+{
     public User ToEntity(UserDto dto, string authProviderId, int id)
     {
-        return new ()
-        {   
+        return new()
+        {
             Id = id,
             AuthProviderId = authProviderId,
             Name = dto.Name,
-            Email = dto.Email
+            Email = dto.Email,
         };
     }
 
     public UserDto ToDto(User user)
     {
-        return new ()
-        {
-            Name = user.Name,
-            Email = user.Email
-        };
+        return new() { Name = user.Name, Email = user.Email };
     }
 }
